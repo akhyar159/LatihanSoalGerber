@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Latihan Balok Gerber</title>
+<meta name="claude:search" content="Game latihan Statika untuk menghitung reaksi perletakan balok Gerber. Angka soal diacak, diisi langkah demi langkah dengan petunjuk.">
+<style>
+:root{color-scheme:light;--bg:#eef2f6;--card:#fff;--ink:#17233f;--line:#c5cede;--load:#c25a0a;--ok:#1d7a4c;--bad:#b3261e;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#111a30;--card:#1a2542;--ink:#e8edf8;--line:#3b4a70;--load:#ffa24d;--ok:#6fdca2;--bad:#ff8c84}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#111a30;--card:#1a2542;--ink:#e8edf8;--line:#3b4a70;--load:#ffa24d;--ok:#6fdca2;--bad:#ff8c84}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:720px;margin:auto;padding:16px}
+h1{margin:0;font-size:1.6rem}
+.fig{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:8px;margin:12px 0}
+svg{display:block;width:100%;min-width:520px}
+svg text{fill:var(--ink);font-size:13px;text-anchor:middle}
+.step{padding:12px 0;border-bottom:1px solid var(--line)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+input,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 12px}
+input{width:130px}button{cursor:pointer;font-weight:600}
+.msg{margin:6px 0 0}.ok{color:var(--ok)}.bad{color:var(--bad)}
+</style>
+</head>
+<body>
+<main>
+<h1>Latihan Balok Gerber</h1>
+<p>Soal selesai: <b id="skor">0</b>. Positif berarti ke atas (V) atau ke kanan (H), negatif sebaliknya. Toleransi ±0,1.</p>
+<div class="fig"><svg id="gbr" viewBox="0 0 640 230" role="img" aria-label="Gambar balok Gerber"></svg></div>
+<p id="data"></p>
+<div id="langkah"></div>
+<p><button id="baru">Soal baru</button></p>
+</main>
+<script>
+const $=id=>document.getElementById(id), pick=a=>a[Math.random()*a.length|0];
+const f=n=>(Math.round(n*100)/100).toLocaleString('id-ID');
+let skor=0;try{skor=+localStorage.getItem('skor')||0}catch(e){}
+$('skor').textContent=skor;
+
+function soal(){
+ const kanan=Math.random()<.5, a=pick([3,6]), q1=pick([12,18,20,24,30]), P=pick([20,30,40,50,60]), al=pick([30,45,60]), q2=pick([8,10,12,16,20]), L=pick([3,4,5]);
+ const W1=q1*a/2, Py=P*Math.sin(al*Math.PI/180), H=P*Math.cos(al*Math.PI/180), W2=q2*L;
+ let S,B,C,xP=a+1,steps;
+ const s=(t,j,h1,h2)=>({t,j,h:[h1,h2]});
+ const uraiV=s('Komponen vertikal P (besarnya, kN)',Py,'Sudut diukur terhadap balok.',`Pv = ${P} sin ${al}°`);
+ const res=s('Resultan beban segitiga (kN)',W1,'Resultan sama dengan luas bentuk bebannya.',`½ × ${q1} × ${a}`);
+ const hor=t=>s(`Reaksi horizontal H di ${t} (kN)`,H,'Gunakan ΣH = 0. P mendorong ke kiri.',`H = ${P} cos ${al}°`);
+ if(kanan){
+  B=a+2;S=a+3;C=S+L;const VS=W2/2, VB=(W1*a/3+Py*xP+VS*S)/B;
+  steps=[res,s('Pisahkan di S. Gaya V di S pada anak balok S-C (kN)',VS,'Beban merata simetris, jadi terbagi dua.',`${q2} × ${L} / 2`),uraiV,hor('A'),
+  s('V di B (kN)',VB,`ΣM di A = 0 pada balok A-S. Titik berat segitiga ${f(a/3)} m dari A. Jangan lupakan gaya dari S.`,`${f(W1)}×${f(a/3)} + ${f(Py)}×${xP} + ${f(VS)}×${S} = VB×${B}`),
+  s('V di A (kN)',W1+Py+VS-VB,'Gunakan ΣV = 0 pada balok A-S.',`VA = ${f(W1)} + ${f(Py)} + ${f(VS)} − VB`),
+  s('V di C (kN)',VS,'Lihat anak balok S-C.','Sama besar dengan separuh beban q2.')];
+ }else{
+  S=a;B=a+2;C=B+L;const VS=W1/3, VB=(VS*(L+2)+Py*(L+1)+W2*L/2)/L;
+  steps=[res,s('Pisahkan di S. Gaya V di S pada anak balok A-S (kN)',VS,`ΣM di A = 0. Titik berat segitiga ${f(a/3)} m dari A.`,`VS = ${f(W1)} × ${f(a/3)} / ${a}`),
+  s('V di A (kN)',W1-VS,'Gunakan ΣV = 0 pada anak balok A-S.',`VA = ${f(W1)} − VS`),uraiV,hor('C'),
+  s('V di B (kN)',VB,'ΣM di C = 0 pada balok S-C. Gaya dari S menekan ke bawah.',`${f(VS)}×${L+2} + ${f(Py)}×${L+1} + ${f(W2)}×${f(L/2)} = VB×${L}`),
+  s('V di C (kN)',VS+Py+W2-VB,'Gunakan ΣV = 0 pada balok S-C.',`VC = ${f(VS)} + ${f(Py)} + ${f(W2)} − VB`)];
+ }
+ gambar({kanan,a,xP,S,B,C,q1,q2,P,al});
+ $('data').textContent=`q1 = ${q1} kN/m (segitiga), P = ${P} kN bersudut ${al}°, q2 = ${q2} kN/m (merata).`;
+ $('langkah').innerHTML='';tampil(steps,0);
+}
+
+function gambar(d){
+ const X=m=>40+m*560/d.C, y=130;let o='';
+ const ln=(x1,y1,x2,y2,c='ink',w=1.5)=>o+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" style="stroke:var(--${c});stroke-width:${w}"/>`;
+ const tx=(x,y,t)=>o+=`<text x="${x}" y="${y}">${t}</text>`;
+ const panah=(x,h)=>{if(h<8)return;ln(x,y-h,x,y-3,'load');o+=`<path d="M${x-4} ${y-10}L${x} ${y-2}L${x+4} ${y-10}Z" style="fill:var(--load)"/>`};
+ for(let i=0;i<=8;i++)panah(X(d.a*i/8),60*(1-i/8));
+ ln(X(0),y-60,X(d.a),y,'load');tx(X(0)+40,55,`q1 = ${d.q1}`);
+ const u0=d.kanan?d.S:d.B;
+ for(let i=0;i<=10;i++)panah(X(u0+(d.C-u0)*i/10),40);
+ ln(X(u0),y-40,X(d.C),y-40,'load');tx(X((u0+d.C)/2),80,`q2 = ${d.q2}`);
+ const px=X(d.xP), r=d.al*Math.PI/180, ex=px+80*Math.cos(r), ey=y-80*Math.sin(r);
+ ln(px,y,ex,ey,'load',3);o+=`<path d="M0 0L13 -6L13 6Z" transform="translate(${px} ${y-2}) rotate(${-d.al})" style="fill:var(--load)"/>`;
+ tx(ex,ey-8,`P = ${d.P}, ${d.al}°`);
+ ln(X(0),y,X(d.C),y,'ink',5);
+ [['A',0],['B',d.B],['C',d.C]].forEach(([n,m])=>{const x=X(m), sendi=n===(d.kanan?'A':'C');
+  o+=`<path d="M${x} ${y+3}l-11 17h22Z" style="fill:var(--ink)"/>`;
+  if(!sendi)ln(x-14,y+25,x+14,y+25);tx(x,y+42,n)});
+ o+=`<circle cx="${X(d.S)}" cy="${y}" r="6" style="fill:var(--card);stroke:var(--ink);stroke-width:2"/>`;tx(X(d.S),y+22,'S');
+ const t=[...new Set([0,d.a,d.xP,d.S,d.B,d.C])].sort((p,q)=>p-q);
+ ln(X(0),200,X(d.C),200);
+ t.forEach((m,i)=>{ln(X(m),193,X(m),207);if(i)tx(X((m+t[i-1])/2),220,f(m-t[i-1])+' m')});
+ $('gbr').innerHTML=o;
+}
+
+function tampil(steps,i){
+ if(i===steps.length){
+  skor++;$('skor').textContent=skor;try{localStorage.setItem('skor',skor)}catch(e){}
+  $('langkah').insertAdjacentHTML('beforeend','<p class="ok"><b>Semua reaksi benar. Coba soal baru dengan angka lain.</b></p>');return;
+ }
+ const st=steps[i], el=document.createElement('div');el.className='step';let salah=0;
+ el.innerHTML=`<label>${i+1}. ${st.t}</label><form class="row"><input inputmode="text" autocomplete="off" aria-label="Jawaban"><button>Periksa</button><button type="button">Petunjuk</button></form><p class="msg" aria-live="polite"></p>`;
+ const form=el.querySelector('form'), inp=el.querySelector('input'), msg=el.querySelector('.msg'), hint=form.lastChild;
+ let n=0;
+ const say=(t,c='')=>{msg.textContent=t;msg.className='msg '+c};
+ hint.onclick=()=>{say(st.h[n]);n=1};
+ form.onsubmit=e=>{e.preventDefault();
+  const v=Number(inp.value.trim().replace(',','.').replace('−','-'));
+  if(!inp.value.trim()||isNaN(v))return say('Isi dengan angka, contoh: 28,66','bad');
+  if(Math.abs(v-st.j)<=.1){say('Benar: '+f(st.j),'ok');inp.disabled=true;form.querySelectorAll('button').forEach(b=>b.remove());tampil(steps,i+1)}
+  else say(++salah<2?'Belum tepat. Periksa arah gaya dan lengan momennya.':'Belum tepat. '+st.h[1],'bad');
+ };
+ $('langkah').append(el);
+}
+$('baru').onclick=soal;soal();
+</script>
+</body>
+</html>
